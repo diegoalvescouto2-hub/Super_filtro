@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Super filtro de manhwa e manhua</title>
 <style>
+@import url("https://fonts.googleapis.com/css2?family=Bungee&family=Space+Grotesk:wght@400;700&display=swap");
 :root{color-scheme:light dark;--bg:#eef0fb;--card:#fff;--tx:#191a33;--mut:#5b5e7d;--ac:#4b3fd6;--no:#c0285a}
 @media(prefers-color-scheme:dark){:root{--bg:#14152b;--card:#20223f;--tx:#eceefe;--mut:#a6a9cc;--ac:#9d93ff;--no:#ff7ba3}}
 *{box-sizing:border-box}
@@ -31,6 +32,21 @@ summary::after{content:"+";font-size:1.5rem;line-height:1}
 details[open]>summary{background:var(--ac);color:var(--bg)}
 details[open]>summary::after{content:"−"}
 summary.plain,details[open]>summary.plain{border:1px solid var(--mut);background:var(--card);color:var(--tx);font-weight:400;padding:9px 12px}
+:root{color-scheme:dark;--bg:#141414;--card:#222;--tx:#f4f4f4;--mut:#8a8a8a;--ac:#d6ff3f;--no:#ff5c93}
+body{font-family:'Space Grotesk',system-ui,sans-serif;padding-bottom:96px}
+h1{font-family:'Bungee',system-ui,sans-serif;color:var(--ac)}
+#q{background:#000;border:2px solid var(--ac);padding:14px}
+#list{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+#list article{display:flex;flex-direction:column;gap:8px;margin:0;padding:8px;min-width:0;overflow-wrap:anywhere}
+#list img{width:100%;aspect-ratio:2/3;object-fit:cover;border:2px solid var(--tx);border-radius:8px}
+#list h2{font-size:.95rem}#list p{display:none}
+#list .act button,#list .act .btn{padding:6px 9px;font-size:.85rem}
+#list article:first-child{grid-column:1/-1}
+#list article:first-child img{aspect-ratio:4/5}
+#list article:first-child h2{font-size:1.5rem}#list article:first-child p{display:block}
+#list .act a{background:var(--ac);color:#111;font-weight:700}
+nav{position:fixed;left:8px;right:8px;bottom:8px;max-width:620px;margin:auto;display:flex;gap:6px;padding:8px;background:#262626;border-radius:12px}
+nav button{flex:1;border:0;background:none}nav button.in{color:#111;background:var(--ac)}
 </style>
 </head>
 <body>
@@ -250,6 +266,15 @@ $("clear").onclick=()=>{
  FIELDS.forEach(x=>{if(x.tagName=="SELECT")x.selectedIndex=0;else x.value=""});
  CHIPS.forEach(b=>{state[b.dataset.k]="";b.className=""});
  keep();search(true)};
+const panel=el("div");panel.hidden=true;$("msg").before(panel);
+for(const n of [...document.body.children]){if(n==panel||n.id=="msg")break;if(n.tagName!="H1"&&n.id!="q")panel.append(n)}
+const nav=el("nav",null,document.body);
+const tab=(t,f)=>{const b=el("button",t,nav);b.onclick=()=>{[...nav.children].forEach(x=>x.className="");b.className="in";f();keep()};return b};
+tab("Início",()=>{panel.hidden=true;$("view").value="";search(true);scrollTo(0,0)}).className="in";
+tab("Filtros",()=>{panel.hidden=false;scrollTo(0,0)});
+tab("Favoritos",()=>{panel.hidden=true;$("view").value="fav";search(true);scrollTo(0,0)});
+$("go").addEventListener("click",()=>{panel.hidden=true});
+$("q").addEventListener("search",()=>search(true));
 search(true);
 </script>
 </body>
