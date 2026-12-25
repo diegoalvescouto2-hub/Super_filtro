@@ -125,12 +125,38 @@ header h1{margin-bottom:0}header .tag{margin:2px 0 10px;font-size:.85rem;color:v
 #hello h2{margin:12px 0 4px;font-family:'Bungee',system-ui,sans-serif;color:var(--ac)}
 #hello p{margin:0 0 18px;font-size:1.05rem}
 #hello button{border-radius:99px;padding:13px}
+/* cor da capa, selo, banner, destaque e filtros ativos */
+#rows article.open.open{align-self:stretch;height:100dvh}
+#list article:not(.open),#rows article:not(.open){position:relative;border:1px solid color-mix(in srgb,var(--ac) 55%,transparent)}
+article.seen{animation:none!important}
+.badge{position:absolute;top:12px;left:12px;z-index:2;padding:2px 7px;border-radius:99px;background:#000c;color:var(--ac);font-size:.72rem;font-weight:700;line-height:1.5;pointer-events:none}
+article.open .badge{display:none}
+.open .act .btn{background:var(--ac);border-color:var(--ac);color:#111;font-weight:700}
+.open .act button{border-color:var(--ac)}
+:is(#list,#rows) article.open.open>.banner{position:relative;height:210px;margin:0;background:center/cover no-repeat;overflow:hidden}
+.banner i{position:absolute;inset:-16px;background:inherit}
+.banner.soft i{filter:blur(12px)}
+.banner::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 35%,var(--bg))}
+:is(#list,#rows) article.open.open>img{position:relative;z-index:1;align-self:center;width:46%;max-width:220px;margin:-130px 0 0;aspect-ratio:2/3;max-height:none;border:2px solid var(--ac);border-radius:14px;box-shadow:0 12px 32px #000a}
+:is(#list,#rows) article.open.open>img+div{text-align:center}
+#rows .hero article:not(.open){flex:0 0 88%;scroll-snap-align:center;padding:0;overflow:hidden;border-radius:22px}
+#rows .hero article:not(.open) img{display:block;aspect-ratio:4/5;border-radius:0}
+#rows .hero article:not(.open) img+div{position:absolute;left:0;right:0;bottom:0;padding:64px 16px 14px;background:linear-gradient(transparent,#000e 75%);pointer-events:none}
+#rows .hero article:not(.open) h2{font-size:1.35rem;color:#fff}
+#rows .hero article:not(.open) small{display:block;color:#ddd}
+.hero>i{flex-basis:88%;aspect-ratio:4/5}
+#active{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-top:8px}
+#active:empty{display:none}
+#active button{flex:none;padding:4px 12px;border-radius:99px;border-color:var(--ac);font-size:.82rem;white-space:nowrap}
+#active button.out{border-color:var(--no);text-decoration:none}
+::view-transition-group(card){animation-duration:.38s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+::view-transition-old(card),::view-transition-new(card){height:100%;object-fit:cover;object-position:top;overflow:clip}
 </style>
 </head>
 <body>
 <header><h1><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18l-7 8v7l-4 2v-9z"/></svg>Super filtro</h1>
 <p class="tag">Manhwas e manhuas, filtrados do seu jeito.</p>
-<input id="q" type="search" placeholder="Nome (em inglês ou romanizado)"></header>
+<input id="q" type="search" placeholder="Nome (em inglês ou romanizado)"><div id="active" aria-label="Filtros ativos"></div></header>
 <select id="country" aria-label="Tipo de obra"><option value="">Manhwa e manhua</option><option value="KR">Manhwa (Coreia)</option><option value="CN">Manhua (China)</option></select>
 <select id="adult" aria-label="Conteúdo 18+"><option value="">Sem conteúdo 18+</option><option value="all">Incluir 18+ (sou maior de idade)</option><option value="only">Somente 18+ (sou maior de idade)</option></select>
 <select id="blur" aria-label="Desfoque das capas 18+"><option value="">Capas 18+ desfocadas</option><option value="off">Capas 18+ sem desfoque</option></select>
@@ -190,7 +216,7 @@ const T={Reincarnation:"Reencarnação",Isekai:"Outro mundo","Time Manipulation"
 const S={FINISHED:"Finalizado",RELEASING:"Em lançamento",HIATUS:"Hiato",CANCELLED:"Cancelado",NOT_YET_RELEASED:"Não lançado"};
 const state={};
 const YOUNG=["Lolicon","Shotacon","Primarily Child Cast","Primarily Teen Cast","Kids","School","Elementary School"];
-const safe=m=>!m.tags?.some(t=>["Lolicon","Shotacon"].includes(t.name))&&!(m.isAdult&&m.tags?.some(t=>YOUNG.includes(t.name)));let page=1,run=0;
+const safe=m=>!m.tags?.some(t=>["Lolicon","Shotacon"].includes(t.name))&&!(m.isAdult&&m.tags?.some(t=>YOUNG.includes(t.name)));let page=1,run=0,auto=false;
 let saved={};try{saved=JSON.parse(localStorage.getItem("manhwa"))||{}}catch(e){}
 function el(tag,text,parent){const e=document.createElement(tag);if(text)e.textContent=text;if(parent)parent.append(e);return e}
 const ALL={...G,...T,_sys:"Sistema"};
@@ -221,8 +247,15 @@ for(const [k,v] of Object.entries(R)){
 const pick=(map,s)=>Object.keys(map).filter(k=>state[k]==s);
 const ICON={home:"M3 11l9-8 9 8v10h-6v-6H9v6H3z",filter:"M4 6h16M7 12h10M10 18h4",heart:"M12 20S4 15 4 9a4 4 0 018-1 4 4 0 018 1c0 6-8 11-8 11z",check:"M4 13l5 5L20 6",book:"M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3zM12 7v14",similar:"M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"};
 const icon=(e,n)=>e.insertAdjacentHTML("afterbegin",`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]}"/></svg>`);
+function tint(a,hex){
+ if(!/^#[0-9a-f]{6}$/i.test(hex||""))return;
+ let c=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+ const lum=()=>c.map(v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((t,v,i)=>t+v*[.2126,.7152,.0722][i],0);
+ while(lum()<.3)c=c.map(v=>Math.min(255,Math.round(v+(255-v)*.12)));
+ a.style.setProperty("--ac",`rgb(${c})`);
+}
 function card(m,box=$("list")){
- const d=saved[m.id]||{},a=el("article",null,box);
+ const d=saved[m.id]||{},a=el("article",null,box);a.media=m;tint(a,m.coverImage.color);
  const i=el("img",null,a);i.src=m.coverImage.large;i.alt="";i.loading="lazy";
  if(m.isAdult){i.dataset.adult=1;if($("blur").value!="off")i.className="blur";i.onclick=()=>{if($("blur").value!="off")i.classList.toggle("blur")}}
  const t=el("div",null,a),name=m.title.english||m.title.romaji;
@@ -242,6 +275,7 @@ function card(m,box=$("list")){
   b.onclick=()=>{d[key]=!d[key];d.m=m;saved[m.id]=d;paint();
    try{localStorage.setItem("manhwa",JSON.stringify(saved))}catch(e){$("msg").textContent="Este navegador não conseguiu salvar suas marcações."}};
  }
+ if(m.averageScore)el("span","★ "+m.averageScore,a).className="badge";
 }
 async function api(body){
  const key="c:"+body;
@@ -261,7 +295,7 @@ async function api(body){
 }
 async function similar(base){
  const id=++run;$("list").textContent="";$("more").hidden=true;$("msg").textContent="Buscando parecidas…";$("msg").scrollIntoView();
- const query=`query($id:Int){Media(id:$id){recommendations(sort:[RATING_DESC],perPage:25){nodes{mediaRecommendation{id isAdult countryOfOrigin format synonyms title{english romaji}coverImage{large}description status chapters averageScore popularity genres tags{name}startDate{year}}}}}}`;
+ const query=`query($id:Int){Media(id:$id){recommendations(sort:[RATING_DESC],perPage:25){nodes{mediaRecommendation{id isAdult countryOfOrigin format synonyms title{english romaji}coverImage{large color}bannerImage description status chapters averageScore popularity genres tags{name}startDate{year}}}}}}`;
  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),20000);
  try{
   const r=await api(JSON.stringify({query,variables:{id:base.id}}));
@@ -291,6 +325,7 @@ function matches(m){
 async function search(reset,tries=0,got=0){
  const id=++run;
  if(reset){page=1;$("list").textContent=""}
+ auto=false;
  $("more").hidden=true;
  if($("view").value=="fav"){
   const f=Object.values(saved).filter(d=>d.fav&&(!$("country").value||(d.m.countryOfOrigin||"KR")==$("country").value)&&(($("adult").value||!d.m.isAdult)&&($("adult").value!="only"||d.m.isAdult))&&safe(d.m));f.forEach(d=>card(d.m));
@@ -312,7 +347,7 @@ async function search(reset,tries=0,got=0){
  if($("year").value)v.year=$("year").value*10000;
  if($("score").value>0)v.score=$("score").value-1;
  if($("caps").value>0)v.caps=$("caps").value-1;
- const page_=c=>`Page(page:$page,perPage:30){pageInfo{hasNextPage}media(type:MANGA,countryOfOrigin:${c},format:MANGA,isAdult:$adult,sort:$sort,search:$search,status:$status,genre_in:$gin,genre_not_in:$gout,tag_in:$tin,tag_not_in:$tout,startDate_greater:$year,averageScore_greater:$score,chapters_greater:$caps,startDate_lesser:$yearMax,chapters_lesser:$capsMax,averageScore_lesser:$scoreMax,popularity_greater:$pop,source:$source,isLicensed:$lic,minimumTagRank:$rank){id isAdult countryOfOrigin synonyms title{english romaji}coverImage{large}description status chapters averageScore genres tags{name}popularity startDate{year}}}`;
+ const page_=c=>`Page(page:$page,perPage:30){pageInfo{hasNextPage}media(type:MANGA,countryOfOrigin:${c},format:MANGA,isAdult:$adult,sort:$sort,search:$search,status:$status,genre_in:$gin,genre_not_in:$gout,tag_in:$tin,tag_not_in:$tout,startDate_greater:$year,averageScore_greater:$score,chapters_greater:$caps,startDate_lesser:$yearMax,chapters_lesser:$capsMax,averageScore_lesser:$scoreMax,popularity_greater:$pop,source:$source,isLicensed:$lic,minimumTagRank:$rank){id isAdult countryOfOrigin synonyms title{english romaji}coverImage{large color}bannerImage description status chapters averageScore genres tags{name}popularity startDate{year}}}`;
  const query=v.country?`query($country:CountryCode,$yearMax:FuzzyDateInt,$capsMax:Int,$scoreMax:Int,$pop:Int,$source:MediaSource,$lic:Boolean,$rank:Int,$adult:Boolean,$page:Int,$sort:[MediaSort],$search:String,$status:MediaStatus,$gin:[String],$gout:[String],$tin:[String],$tout:[String],$year:FuzzyDateInt,$score:Int,$caps:Int){${page_("$country")}}`:`query($yearMax:FuzzyDateInt,$capsMax:Int,$scoreMax:Int,$pop:Int,$source:MediaSource,$lic:Boolean,$rank:Int,$adult:Boolean,$page:Int,$sort:[MediaSort],$search:String,$status:MediaStatus,$gin:[String],$gout:[String],$tin:[String],$tout:[String],$year:FuzzyDateInt,$score:Int,$caps:Int){Page:${page_("KR")} cn:${page_("CN")}}`;
  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),20000);
  try{
@@ -332,10 +367,11 @@ async function search(reset,tries=0,got=0){
   list.forEach(m=>card(m));
   got+=list.length;
   if(($("kw").value.trim()||state._sys=="in")&&got<5&&tries<3&&p.pageInfo.hasNextPage){page++;return search(false,tries+1,got)}
+  auto=got>0;
   $("more").hidden=!p.pageInfo.hasNextPage;
   $("msg").textContent=$("list").children.length?"":p.pageInfo.hasNextPage?"Nada nesta leva. Toque em Carregar mais.":"Nada encontrado. Tire algum filtro.";
  }catch(e){
-  if(id==run){$("msg").textContent=e.name=="AbortError"?"O AniList não respondeu em 20 segundos. Tente de novo em alguns minutos.":"Falha na busca ("+e.message+"). Abra o arquivo no Chrome e confira a internet.";$("more").hidden=page<2}
+  if(id==run){if(!reset)page--;$("msg").textContent=e.name=="AbortError"?"O AniList não respondeu em 20 segundos. Tente de novo em alguns minutos.":"Falha na busca ("+e.message+"). Abra o arquivo no Chrome e confira a internet.";$("more").hidden=reset}
  }finally{clearTimeout(timer)}
 }
 $("country").onchange=$("adult").onchange=()=>search(true);
@@ -372,18 +408,40 @@ $("clear").onclick=()=>{
  FIELDS.forEach(x=>{if(x.tagName=="SELECT")x.selectedIndex=0;else x.value=""});
  CHIPS.forEach(b=>{state[b.dataset.k]="";b.className=""});
  keep();search(true)};
-function closeSheet(){
+function morph(card,change){
+ if(!document.startViewTransition||matchMedia("(prefers-reduced-motion:reduce)").matches)return change();
+ card.style.viewTransitionName="card";
+ document.startViewTransition(change).finished.finally(()=>card.style.viewTransitionName="");
+}
+function openSheet(c){
+ const m=c.media,row=c.closest(".row");
+ if(row)c.rowLeft=row.scrollLeft;
+ c.classList.add("seen");
+ const url=m.bannerImage||m.coverImage.large;
+ if(m.bannerImage)new Image().src=url;
+ morph(c,()=>{
+  c.classList.add("open");document.body.style.overflow="hidden";
+  const ban=el("div");ban.className="banner";
+  if(!m.bannerImage||(m.isAdult&&$("blur").value!="off"))ban.classList.add("soft");
+  el("i",null,ban);ban.style.backgroundImage=`url("${url}")`;c.prepend(ban);
+  const x=el("button","✕",c);x.className="x";x.setAttribute("aria-label","Fechar");
+ });
+ history.pushState({sheet:1},"");
+}
+function closeSheet(animate){
  const c=document.querySelector("article.open");if(!c)return;
- c.classList.remove("open");c.querySelector(".x").remove();document.body.style.overflow="";
+ const change=()=>{
+  c.classList.remove("open");c.querySelector(".x").remove();c.querySelector(".banner").remove();document.body.style.overflow="";
+  const row=c.closest(".row");if(row)row.scrollLeft=c.rowLeft;
+ };
+ animate?morph(c,change):change();
 }
 const rows=el("div"),sk=el("div");rows.id="rows";sk.id="sk";$("list").before(rows,sk);
 for(const box of [$("list"),rows])box.addEventListener("click",e=>{
  const c=e.target.closest("article");if(!c)return;
  if(c.classList.contains("open")){if(e.target.closest(".x"))history.back();return}
  if(e.target.closest("a,button,summary,details"))return;
- c.classList.add("open");document.body.style.overflow="hidden";
- const x=el("button","✕",c);x.className="x";x.setAttribute("aria-label","Fechar");
- history.pushState({sheet:1},"");
+ openSheet(c);
 });
 addEventListener("popstate",closeSheet);
 new MutationObserver(()=>$("msg").classList.toggle("load",/^(Buscando|Muitas)/.test($("msg").textContent))).observe($("msg"),{childList:true});
@@ -396,15 +454,17 @@ async function loadRows(){
  rows.hidden=false;rows.textContent="";rows.innerHTML="<h2>Carregando destaques</h2><div class='row'>"+"<i></i>".repeat(4)+"</div>";
  const sets=[["Populares","POPULARITY_DESC",m=>m.popularity||0],["Mais bem avaliados","SCORE_DESC",m=>m.averageScore||0],["Recentes","START_DATE_DESC",m=>(m.startDate.year||0)*100+(m.startDate.month||0)]];
  const flag=adult=="all"?"":`,isAdult:${adult=="only"}`;
- const query="query{"+sets.flatMap(([,sort],i)=>countries.map(c=>`r${i}${c}:Page(perPage:12){media(type:MANGA,format:MANGA,countryOfOrigin:${c},sort:${sort}${flag}){id isAdult countryOfOrigin synonyms title{english romaji}coverImage{large}description status chapters averageScore popularity genres tags{name}startDate{year month}}}`)).join(" ")+"}";
+ const query="query{"+sets.flatMap(([,sort],i)=>countries.map(c=>`r${i}${c}:Page(perPage:12){media(type:MANGA,format:MANGA,countryOfOrigin:${c},sort:${sort}${flag}){id isAdult countryOfOrigin synonyms title{english romaji}coverImage{large color}bannerImage description status chapters averageScore popularity genres tags{name}startDate{year month}}}`)).join(" ")+"}";
  try{
   const res=await api(JSON.stringify({query}));const j=await res.json();
   if(id!=rowRun)return;
   if(!res.ok)throw 0;
   rows.textContent="";
   sets.forEach(([title,,key],i)=>{
-   el("h2",title,rows);const box=el("div",null,rows);box.className="row";
-   countries.flatMap(c=>j.data["r"+i+c].media).filter(safe).sort((a,b)=>key(b)-key(a)).slice(0,12).forEach(m=>card(m,box));
+   let list=countries.flatMap(c=>j.data["r"+i+c].media).filter(safe).sort((a,b)=>key(b)-key(a));
+   const row=(name,items,cls)=>{el("h2",name,rows);const box=el("div",null,rows);box.className=cls;items.forEach(m=>card(m,box))};
+   if(!i){row("Em destaque",list.slice(0,5),"row hero");list=list.slice(5)}
+   row(title,list.slice(0,12),"row");
   });
   el("h2","Explorar",rows);
  }catch(e){if(id==rowRun)rows.textContent=""}
@@ -424,7 +484,38 @@ tab("Filtros",()=>{if($("view").value=="fav"){$("view").value="";search(true)}ro
 tab("Favoritos",()=>{rows.hidden=true;panel.hidden=true;$("view").value="fav";search(true);scrollTo(0,0)});
 $("go").addEventListener("click",()=>{panel.hidden=true;rows.hidden=true;rowRun++;scrollTo(0,0)});
 if($("view").value=="fav")$("view").value="";
-$("q").addEventListener("search",()=>search(true));
+new IntersectionObserver(e=>{if(e[0].isIntersecting&&auto){auto=false;page++;search(false)}},{rootMargin:"600px"}).observe($("more"));
+let typing,lastQ=$("q").value.trim();
+function typed(){
+ clearTimeout(typing);
+ const q=$("q").value.trim();
+ if(q==lastQ||q.length==1)return;
+ lastQ=q;
+ if($("view").value=="fav")$("view").value="";
+ [...nav.children].forEach((b,i)=>b.className=i?"":"in");
+ panel.hidden=true;rows.hidden=!!q;rowRun++;scrollTo(0,0);
+ search(true);if(!q)loadRows();
+ keep();
+}
+$("q").addEventListener("input",()=>{clearTimeout(typing);typing=setTimeout(typed,700)});
+$("q").addEventListener("search",typed);
+const LABEL={kw:"Palavra: ",year:"Desde ",yearMax:"Até ",score:"Nota mín. ",scoreMax:"Nota máx. ",caps:"Mín. caps ",capsMax:"Máx. caps ",pop:"Mín. leitores "};
+function paintActive(){
+ const box=$("active");box.textContent="";
+ const add=(text,off,out)=>{const b=el("button",text+" ✕",box);if(out)b.className="out";b.setAttribute("aria-label","Remover filtro "+text);
+  b.onclick=()=>{off();keep();paintActive();search(true);if(!rows.hidden)loadRows()}};
+ for(const f of FIELDS){
+  if(["q","blur"].includes(f.id)||!f.value||(f.id=="view"&&f.value=="fav"))continue;
+  const sel=f.tagName=="SELECT";
+  if(sel&&!f.selectedIndex)continue;
+  add(sel?f.options[f.selectedIndex].text.replace(" (sou maior de idade)",""):LABEL[f.id]+f.value,()=>f.value="");
+ }
+ for(const b of CHIPS){const k=b.dataset.k,v=state[k];
+  if(v)add((v=="out"?"Sem ":"")+(ALL[k]||R[k]),()=>{state[k]="";b.className=""},v=="out");
+ }
+}
+for(const type of ["input","change","click"])document.addEventListener(type,e=>{if(!e.target.closest("#active,#q"))paintActive()});
+paintActive();
 search(true);loadRows();
 let seen;try{seen=localStorage.getItem("manhwaOla")}catch(e){}
 if(!seen&&$("hello").showModal)$("hello").showModal();
