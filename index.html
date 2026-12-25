@@ -83,14 +83,30 @@ dialog{animation:in .25s ease}
 @keyframes in{from{opacity:0;transform:translateY(12px)}}
 @keyframes bar{from{width:15%;margin-left:0}to{width:35%;margin-left:65%}}
 @media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;flex:none}
+header{position:sticky;top:0;z-index:5;background:var(--bg);margin:-16px -16px 12px;padding:12px 16px 8px}
+header h1{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:1.25rem}
+header h1 svg{width:28px;height:28px;padding:5px;border-radius:9px;background:var(--ac);color:#111}
+header input{margin:0}
+nav{z-index:6}nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.75rem;padding:6px}
+.act button,.act .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+#list article:not(.open){cursor:pointer}
+#list article.open.open{position:fixed;inset:0;z-index:20;max-width:640px;margin:0 auto;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;padding:0 0 32px;border:0;border-radius:0;background:var(--bg);transform:none;animation:in .3s ease}
+#list article.open.open>*{flex:none;margin:0 16px}
+#list article.open.open img{width:100%;margin:0;aspect-ratio:auto;max-height:65vh;object-fit:cover;border:0;border-radius:0}
+#list article.open.open img+div{margin:0 16px;padding:0;background:none;pointer-events:auto}
+#list article.open.open h2{font-size:1.6rem}#list article.open.open p{display:block}
+#list article.open.open .act{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#list article.open.open .act button,#list article.open.open .act .btn{padding:12px;font-size:1rem}
+#list article.open.open .x{position:fixed;top:12px;right:12px;margin:0;width:44px;height:44px;border-radius:50%;background:#000c;color:#fff}
 </style>
 </head>
 <body>
-<h1>Super filtro</h1>
+<header><h1><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18l-7 8v7l-4 2v-9z"/></svg>Super filtro</h1>
+<input id="q" type="search" placeholder="Nome (em inglês ou romanizado)"></header>
 <select id="country" aria-label="Tipo de obra"><option value="">Manhwa e manhua</option><option value="KR">Manhwa (Coreia)</option><option value="CN">Manhua (China)</option></select>
 <select id="adult" aria-label="Conteúdo 18+"><option value="">Sem conteúdo 18+</option><option value="all">Incluir 18+ (sou maior de idade)</option><option value="only">Somente 18+ (sou maior de idade)</option></select>
 <select id="blur" aria-label="Desfoque das capas 18+"><option value="">Capas 18+ desfocadas</option><option value="off">Capas 18+ sem desfoque</option></select>
-<input id="q" type="search" placeholder="Nome (em inglês ou romanizado)">
 <input id="kw" type="search" placeholder="Palavra-chave na sinopse (ex.: biblioteca)">
 <details>
 <summary>Gêneros e temas</summary>
@@ -170,6 +186,8 @@ for(const [k,v] of Object.entries(R)){
  b.onclick=()=>{state[k]=!state[k]?"in":state[k]=="in"?"out":"";b.className=state[k]};
 }
 const pick=(map,s)=>Object.keys(map).filter(k=>state[k]==s);
+const ICON={home:"M3 11l9-8 9 8v10h-6v-6H9v6H3z",filter:"M4 6h16M7 12h10M10 18h4",heart:"M12 20S4 15 4 9a4 4 0 018-1 4 4 0 018 1c0 6-8 11-8 11z",check:"M4 13l5 5L20 6",book:"M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3zM12 7v14",similar:"M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"};
+const icon=(e,n)=>e.insertAdjacentHTML("afterbegin",`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]}"/></svg>`);
 function card(m){
  const d=saved[m.id]||{},a=el("article",null,$("list"));
  const i=el("img",null,a);i.src=m.coverImage.large;i.alt="";i.loading="lazy";
@@ -184,9 +202,10 @@ function card(m){
  const link=el("a","Onde ler",act);link.className="btn";link.target="_blank";
  link.href="https://www.google.com/search?q="+encodeURIComponent(name+(m.countryOfOrigin=="CN"?" manhua":" manhwa")+" pt br");
   link.onclick=e=>{e.preventDefault();$("url").value=link.href;$("dmsg").textContent="Como você quer abrir a pesquisa?";$("dlg").showModal()};
- const sim=el("button","Parecidas",act);sim.onclick=()=>similar(m);
+ icon(link,"book");
+ const sim=el("button","Parecidas",act);icon(sim,"similar");sim.onclick=()=>{closeSheet();similar(m)};
  for(const [key,label] of [["fav","Favorito"],["read","Já li"]]){
-  const b=el("button",label,act);const paint=()=>b.className=d[key]?"in":"";paint();
+  const b=el("button",label,act);const paint=()=>b.className=d[key]?"in":"";paint();icon(b,key=="fav"?"heart":"check");
   b.onclick=()=>{d[key]=!d[key];d.m=m;saved[m.id]=d;paint();
    try{localStorage.setItem("manhwa",JSON.stringify(saved))}catch(e){$("msg").textContent="Este navegador não conseguiu salvar suas marcações."}};
  }
@@ -320,12 +339,24 @@ $("clear").onclick=()=>{
  FIELDS.forEach(x=>{if(x.tagName=="SELECT")x.selectedIndex=0;else x.value=""});
  CHIPS.forEach(b=>{state[b.dataset.k]="";b.className=""});
  keep();search(true)};
-$("list").addEventListener("click",e=>{const c=e.target.closest("article");if(c&&!e.target.closest("a,button,summary,details"))c.classList.toggle("open")});
+function closeSheet(){
+ const c=document.querySelector("#list article.open");if(!c)return;
+ c.classList.remove("open");c.querySelector(".x").remove();document.body.style.overflow="";
+}
+$("list").addEventListener("click",e=>{
+ const c=e.target.closest("article");if(!c)return;
+ if(c.classList.contains("open")){if(e.target.closest(".x"))history.back();return}
+ if(e.target.closest("a,button,summary,details"))return;
+ c.classList.add("open");document.body.style.overflow="hidden";
+ const x=el("button","✕",c);x.className="x";x.setAttribute("aria-label","Fechar");
+ history.pushState({sheet:1},"");
+});
+addEventListener("popstate",closeSheet);
 new MutationObserver(()=>$("msg").classList.toggle("load",/^(Buscando|Muitas)/.test($("msg").textContent))).observe($("msg"),{childList:true});
 const panel=el("div");panel.hidden=true;$("msg").before(panel);
-for(const n of [...document.body.children]){if(n==panel||n.id=="msg")break;if(n.tagName!="H1"&&n.id!="q")panel.append(n)}
+for(const n of [...document.body.children]){if(n==panel||n.id=="msg")break;if(n.tagName!="HEADER")panel.append(n)}
 const nav=el("nav",null,document.body);
-const tab=(t,f)=>{const b=el("button",t,nav);b.onclick=()=>{[...nav.children].forEach(x=>x.className="");b.className="in";f();keep()};return b};
+const tab=(t,f)=>{const b=el("button",t,nav);icon(b,{"Início":"home",Filtros:"filter",Favoritos:"heart"}[t]);b.onclick=()=>{[...nav.children].forEach(x=>x.className="");b.className="in";f();keep()};return b};
 tab("Início",()=>{panel.hidden=true;$("view").value="";search(true);scrollTo(0,0)}).className="in";
 tab("Filtros",()=>{panel.hidden=false;scrollTo(0,0)});
 tab("Favoritos",()=>{panel.hidden=true;$("view").value="fav";search(true);scrollTo(0,0)});
