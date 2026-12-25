@@ -35,7 +35,7 @@ summary.plain,details[open]>summary.plain{border:1px solid var(--mut);background
 </head>
 <body>
 <h1>Super filtro</h1>
-<select id="country" aria-label="Tipo de obra"><option value="KR">Manhwa (Coreia)</option><option value="CN">Manhua (China)</option><option value="">Manhwa e manhua</option></select>
+<select id="country" aria-label="Tipo de obra"><option value="">Manhwa e manhua</option><option value="KR">Manhwa (Coreia)</option><option value="CN">Manhua (China)</option></select>
 <select id="adult" aria-label="Conteúdo 18+"><option value="">Sem conteúdo 18+</option><option value="all">Incluir 18+ (sou maior de idade)</option><option value="only">Somente 18+ (sou maior de idade)</option></select>
 <input id="q" type="search" placeholder="Nome (em inglês ou romanizado)">
 <input id="kw" type="search" placeholder="Palavra-chave na sinopse (ex.: biblioteca)">
@@ -140,7 +140,7 @@ function card(m){
 }
 async function similar(base){
  const id=++run;$("list").textContent="";$("more").hidden=true;$("msg").textContent="Buscando parecidas…";$("msg").scrollIntoView();
- const query=`query($id:Int){Media(id:$id){recommendations(sort:[RATING_DESC],perPage:25){nodes{mediaRecommendation{id isAdult countryOfOrigin format title{english romaji}coverImage{large}description status chapters averageScore popularity genres tags{name}startDate{year}}}}}}`;
+ const query=`query($id:Int){Media(id:$id){recommendations(sort:[RATING_DESC],perPage:25){nodes{mediaRecommendation{id isAdult countryOfOrigin format synonyms title{english romaji}coverImage{large}description status chapters averageScore popularity genres tags{name}startDate{year}}}}}}`;
  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),20000);
  try{
   const r=await fetch("https://graphql.anilist.co",{method:"POST",signal:ac.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({query,variables:{id:base.id}})});
@@ -155,12 +155,12 @@ async function similar(base){
   if(id==run)$("msg").textContent="Não consegui buscar as parecidas. Tente de novo.";
  }finally{clearTimeout(timer)}
 }
-const DICT={"biblioteca":"library|libraries","livro":"book","escola":"school","academia":"academy|academies","torre":"tower","reino":"kingdom","imperio":"empire","rei":"king","rainha":"queen","princesa":"princess","principe":"prince","duque":"duke","duquesa":"duchess","cavaleiro":"knight","espada":"sword","magia":"magic","mago":"mage|wizard","bruxa":"witch|witches","dragao":"dragon","demonio":"demon","deus":"god","masmorra":"dungeon","cacador":"hunter","medico":"doctor","hospital":"hospital","chef":"chef","cozinha":"cooking|kitchen","fazenda":"farm","loja":"shop|store","contrato":"contract","casamento":"marriage|wedding","vinganca":"revenge","assassino":"assassin|killer","vampiro":"vampire","zumbi":"zombie","gato":"cat","cachorro":"dog","monstro":"monster","jogo":"game","veneno":"poison","floresta":"forest"};
+const DICT={"biblioteca":"library|libraries|bookstore|bookshop","livraria":"bookstore|bookshop|book shop","livro":"book","escola":"school","academia":"academy|academies","torre":"tower","reino":"kingdom","imperio":"empire","rei":"king","rainha":"queen","princesa":"princess","principe":"prince","duque":"duke","duquesa":"duchess","cavaleiro":"knight","espada":"sword","magia":"magic","mago":"mage|wizard","bruxa":"witch|witches","dragao":"dragon","demonio":"demon","deus":"god","masmorra":"dungeon","cacador":"hunter","medico":"doctor","hospital":"hospital","chef":"chef","cozinha":"cooking|kitchen","fazenda":"farm","loja":"shop|store","contrato":"contract","casamento":"marriage|wedding","vinganca":"revenge","assassino":"assassin|killer","vampiro":"vampire","zumbi":"zombie","gato":"cat","cachorro":"dog","monstro":"monster","jogo":"game","veneno":"poison","floresta":"forest"};
 const plain=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 function matches(m){
  const k=plain($("kw").value);if(!k)return true;
  const alt=(DICT[k]?DICT[k].split("|"):[k]).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));
- const text=plain([m.title.english,m.title.romaji,(m.description||"").replace(/<[^>]*>/g," ")].join(" "));
+ const text=plain([m.title.english,m.title.romaji,...(m.synonyms||[]),(m.description||"").replace(/<[^>]*>/g," ")].join(" "));
  return new RegExp("(^|[^a-z0-9])("+alt.join("|")+")(s|es)?($|[^a-z0-9])").test(text);
 }
 async function search(reset,tries=0,got=0){
@@ -187,7 +187,7 @@ async function search(reset,tries=0,got=0){
  if($("year").value)v.year=$("year").value*10000;
  if($("score").value>0)v.score=$("score").value-1;
  if($("caps").value>0)v.caps=$("caps").value-1;
- const page_=c=>`Page(page:$page,perPage:30){pageInfo{hasNextPage}media(type:MANGA,countryOfOrigin:${c},format:MANGA,isAdult:$adult,sort:$sort,search:$search,status:$status,genre_in:$gin,genre_not_in:$gout,tag_in:$tin,tag_not_in:$tout,startDate_greater:$year,averageScore_greater:$score,chapters_greater:$caps,startDate_lesser:$yearMax,chapters_lesser:$capsMax,averageScore_lesser:$scoreMax,popularity_greater:$pop,source:$source,isLicensed:$lic,minimumTagRank:$rank){id isAdult countryOfOrigin title{english romaji}coverImage{large}description status chapters averageScore genres tags{name}popularity startDate{year}}}`;
+ const page_=c=>`Page(page:$page,perPage:30){pageInfo{hasNextPage}media(type:MANGA,countryOfOrigin:${c},format:MANGA,isAdult:$adult,sort:$sort,search:$search,status:$status,genre_in:$gin,genre_not_in:$gout,tag_in:$tin,tag_not_in:$tout,startDate_greater:$year,averageScore_greater:$score,chapters_greater:$caps,startDate_lesser:$yearMax,chapters_lesser:$capsMax,averageScore_lesser:$scoreMax,popularity_greater:$pop,source:$source,isLicensed:$lic,minimumTagRank:$rank){id isAdult countryOfOrigin synonyms title{english romaji}coverImage{large}description status chapters averageScore genres tags{name}popularity startDate{year}}}`;
  const query=v.country?`query($country:CountryCode,$yearMax:FuzzyDateInt,$capsMax:Int,$scoreMax:Int,$pop:Int,$source:MediaSource,$lic:Boolean,$rank:Int,$adult:Boolean,$page:Int,$sort:[MediaSort],$search:String,$status:MediaStatus,$gin:[String],$gout:[String],$tin:[String],$tout:[String],$year:FuzzyDateInt,$score:Int,$caps:Int){${page_("$country")}}`:`query($yearMax:FuzzyDateInt,$capsMax:Int,$scoreMax:Int,$pop:Int,$source:MediaSource,$lic:Boolean,$rank:Int,$adult:Boolean,$page:Int,$sort:[MediaSort],$search:String,$status:MediaStatus,$gin:[String],$gout:[String],$tin:[String],$tout:[String],$year:FuzzyDateInt,$score:Int,$caps:Int){Page:${page_("KR")} cn:${page_("CN")}}`;
  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),20000);
  try{
