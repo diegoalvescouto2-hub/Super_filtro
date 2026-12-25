@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#141414">
+<link rel="icon" href="icon-192.png">
 <title>Super filtro de manhwa e manhua</title>
 <style>
 @import url("https://fonts.googleapis.com/css2?family=Bungee&family=Space+Grotesk:wght@400;700&display=swap");
@@ -521,6 +524,7 @@ let seen;try{seen=localStorage.getItem("manhwaOla")}catch(e){}
 if(!seen&&$("hello").showModal)$("hello").showModal();
 $("start").onclick=()=>$("hello").close();
 $("hello").addEventListener("close",()=>{try{localStorage.setItem("manhwaOla","1")}catch(e){}});
+if("serviceWorker" in navigator&&location.protocol=="https:")navigator.serviceWorker.register("sw.js");
 </script>
 </body>
 </html>
