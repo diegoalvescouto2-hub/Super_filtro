@@ -45,6 +45,16 @@ h1{font-family:'Bungee',system-ui,sans-serif;color:var(--ac)}
 #list article:first-child img{aspect-ratio:4/5}
 #list article:first-child h2{font-size:1.5rem}#list article:first-child p{display:block}
 #list .act a{background:var(--ac);color:#111;font-weight:700}
+#list{grid-template-columns:repeat(3,1fr)}
+#list article h2{font-size:.8rem}#list article small,#list article details,#list article .act{display:none}
+#list article.open,#list article:first-child{grid-column:1/-1}
+#list article.open small,#list article.open details,#list article.open .act,#list article:first-child .act{display:flex}
+#list article.open small,#list article.open details{display:block}
+#list article:first-child{position:relative;border-radius:12px}
+#list article:first-child h2{font-size:1.5rem}#list article:first-child p{display:none}
+#list article:first-child.open p{display:block}
+#list article:nth-child(2){margin-top:30px;position:relative}#list article:nth-child(3),#list article:nth-child(4){margin-top:30px}
+#list article:nth-child(2)::before{content:"Mais resultados";position:absolute;top:-28px;left:0;font-weight:700;white-space:nowrap}
 nav{position:fixed;left:8px;right:8px;bottom:8px;max-width:620px;margin:auto;display:flex;gap:6px;padding:8px;background:#262626;border-radius:12px}
 nav button{flex:1;border:0;background:none}nav button.in{color:#111;background:var(--ac)}
 </style>
@@ -154,12 +164,28 @@ function card(m){
    try{localStorage.setItem("manhwa",JSON.stringify(saved))}catch(e){$("msg").textContent="Este navegador não conseguiu salvar suas marcações."}};
  }
 }
+async function api(body){
+ const key="c:"+body;
+ try{const c=JSON.parse(sessionStorage.getItem(key));if(c&&Date.now()-c.t<1800000)return {ok:true,json:async()=>c.j}}catch(e){}
+ for(let n=0;;n++){
+  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),20000);
+  let r,j;
+  try{r=await fetch("https://graphql.anilist.co",{method:"POST",signal:ac.signal,headers:{"Content-Type":"application/json"},body});
+   if(r.status!=429)j=await r.json()}finally{clearTimeout(timer)}
+  if(r.status==429){
+   if(n)throw new Error("o AniList ainda está limitando os acessos; espere alguns minutos");
+   $("msg").textContent="Muitas buscas seguidas. Vou tentar de novo em 1 minuto, não precisa tocar em nada.";
+   await new Promise(f=>setTimeout(f,61000));continue}
+  if(r.ok)try{sessionStorage.setItem(key,JSON.stringify({t:Date.now(),j}))}catch(e){}
+  return {ok:r.ok,status:r.status,json:async()=>j};
+ }
+}
 async function similar(base){
  const id=++run;$("list").textContent="";$("more").hidden=true;$("msg").textContent="Buscando parecidas…";$("msg").scrollIntoView();
  const query=`query($id:Int){Media(id:$id){recommendations(sort:[RATING_DESC],perPage:25){nodes{mediaRecommendation{id isAdult countryOfOrigin format synonyms title{english romaji}coverImage{large}description status chapters averageScore popularity genres tags{name}startDate{year}}}}}}`;
  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),20000);
  try{
-  const r=await fetch("https://graphql.anilist.co",{method:"POST",signal:ac.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({query,variables:{id:base.id}})});
+  const r=await api(JSON.stringify({query,variables:{id:base.id}}));
   const j=await r.json();
   if(id!=run)return;
   if(!r.ok)throw new Error("AniList "+r.status);
@@ -211,7 +237,7 @@ async function search(reset,tries=0,got=0){
  const query=v.country?`query($country:CountryCode,$yearMax:FuzzyDateInt,$capsMax:Int,$scoreMax:Int,$pop:Int,$source:MediaSource,$lic:Boolean,$rank:Int,$adult:Boolean,$page:Int,$sort:[MediaSort],$search:String,$status:MediaStatus,$gin:[String],$gout:[String],$tin:[String],$tout:[String],$year:FuzzyDateInt,$score:Int,$caps:Int){${page_("$country")}}`:`query($yearMax:FuzzyDateInt,$capsMax:Int,$scoreMax:Int,$pop:Int,$source:MediaSource,$lic:Boolean,$rank:Int,$adult:Boolean,$page:Int,$sort:[MediaSort],$search:String,$status:MediaStatus,$gin:[String],$gout:[String],$tin:[String],$tout:[String],$year:FuzzyDateInt,$score:Int,$caps:Int){Page:${page_("KR")} cn:${page_("CN")}}`;
  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),20000);
  try{
-  const r=await fetch("https://graphql.anilist.co",{method:"POST",signal:ac.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({query,variables:v})});
+  const r=await api(JSON.stringify({query,variables:v}));
   const j=await r.json();
   if(id!=run)return;
   if(!r.ok)throw new Error("AniList "+r.status+": "+(j.errors?.[0]?.message||""));
@@ -266,6 +292,7 @@ $("clear").onclick=()=>{
  FIELDS.forEach(x=>{if(x.tagName=="SELECT")x.selectedIndex=0;else x.value=""});
  CHIPS.forEach(b=>{state[b.dataset.k]="";b.className=""});
  keep();search(true)};
+$("list").addEventListener("click",e=>{const c=e.target.closest("article");if(c&&!e.target.closest("a,button,summary,details"))c.classList.toggle("open")});
 const panel=el("div");panel.hidden=true;$("msg").before(panel);
 for(const n of [...document.body.children]){if(n==panel||n.id=="msg")break;if(n.tagName!="H1"&&n.id!="q")panel.append(n)}
 const nav=el("nav",null,document.body);
