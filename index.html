@@ -269,7 +269,7 @@ function card(m,box=$("list")){
  el("p",new DOMParser().parseFromString(m.description||"Sem sinopse.","text/html").body.textContent,det);
  const act=el("div",null,a);act.className="act";
  const link=el("a","Onde ler",act);link.className="btn";link.target="_blank";
- link.href="https://www.google.com/search?q="+encodeURIComponent(name+(m.countryOfOrigin=="CN"?" manhua":" manhwa")+" pt br");
+ link.href="https://www.google.com/search?q="+encodeURIComponent(name+(m.countryOfOrigin=="CN"?" manhua":" manhwa")+" pt br scan");
   link.onclick=e=>{e.preventDefault();$("url").value=link.href;$("dmsg").textContent="Como você quer abrir a pesquisa?";$("dlg").showModal()};
  icon(link,"book");
  const sim=el("button","Parecidas",act);icon(sim,"similar");sim.onclick=()=>{closeSheet();similar(m)};
