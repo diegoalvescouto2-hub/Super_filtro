@@ -30,6 +30,7 @@ summary::-webkit-details-marker{display:none}
 summary::after{content:"+";font-size:1.5rem;line-height:1}
 details[open]>summary{background:var(--ac);color:var(--bg)}
 details[open]>summary::after{content:"−"}
+summary.plain,details[open]>summary.plain{border:1px solid var(--mut);background:var(--card);color:var(--tx);font-weight:400;padding:9px 12px}
 </style>
 </head>
 <body>
@@ -40,7 +41,7 @@ details[open]>summary::after{content:"−"}
 <details>
 <summary>Gêneros e temas</summary>
 <p>Toque uma vez para incluir, duas para excluir, três para limpar.</p>
-<div class="chips" id="chips"></div>
+<div id="chips"></div>
 </details>
 <select id="status"><option value="">Qualquer status</option><option value="FINISHED">Finalizado</option><option value="RELEASING">Em lançamento</option><option value="HIATUS">Em hiato</option></select>
 <select id="sort"><option value="POPULARITY_DESC">Mais populares</option><option value="SCORE_DESC">Melhor nota</option><option value="START_DATE_DESC">Mais recentes</option></select>
@@ -56,10 +57,12 @@ details[open]>summary::after{content:"−"}
 <select id="source"><option value="">Qualquer origem</option><option value="ORIGINAL">História original</option><option value="WEB_NOVEL">Adaptado de web novel</option></select>
 <select id="lic"><option value="">Licenciado ou não</option><option value="true">Só com licença oficial</option><option value="false">Só sem licença</option></select>
 <select id="hero"><option value="">Qualquer protagonista</option><option value="Male Protagonist">Protagonista homem</option><option value="Female Protagonist">Protagonista mulher</option></select>
-<select id="demo"><option value="">Qualquer público</option><option value="Shounen">Shounen</option><option value="Seinen">Seinen</option><option value="Shoujo">Shoujo</option><option value="Josei">Josei</option></select>
-<p><b>Shounen:</b> voltado a garotos; costuma ter ação e superação.<br><b>Seinen:</b> voltado a homens adultos; temas mais maduros.<br><b>Shoujo:</b> voltado a garotas; costuma focar em sentimentos e relações.<br><b>Josei:</b> voltado a mulheres adultas; relações e vida adulta.</p>
-<p><b>Tipo de romance</b><br>Toque uma vez para incluir, duas para remover, três para limpar.</p>
+<select id="demo"><option value="">Qualquer público</option><option value="Shounen">Shounen (garotos, ação)</option><option value="Seinen">Seinen (homens adultos)</option><option value="Shoujo">Shoujo (garotas, romance)</option><option value="Josei">Josei (mulheres adultas)</option></select>
+<details>
+<summary class="plain">Tipo de romance</summary>
+<p>Toque uma vez para incluir, duas para remover, três para limpar.</p>
 <div class="chips" id="romance"></div>
+</details>
 <select id="place"><option value="">Qualquer ambientação</option><option value="Historical">Histórica</option><option value="Urban Fantasy">Fantasia urbana</option><option value="Post-Apocalyptic">Pós-apocalíptica</option></select>
 <select id="color"><option value="">Com ou sem cor</option><option value="Full Color">Só coloridos</option></select>
 <select id="rank"><option value="">Tema pode ser secundário</option><option value="50">Tema precisa ser relevante</option><option value="75">Tema precisa ser central</option></select>
@@ -86,9 +89,25 @@ const YOUNG=["Lolicon","Shotacon","Primarily Child Cast","Primarily Teen Cast","
 const safe=m=>!m.tags?.some(t=>["Lolicon","Shotacon"].includes(t.name))&&!(m.isAdult&&m.tags?.some(t=>YOUNG.includes(t.name)));let page=1,run=0;
 let saved={};try{saved=JSON.parse(localStorage.getItem("manhwa"))||{}}catch(e){}
 function el(tag,text,parent){const e=document.createElement(tag);if(text)e.textContent=text;if(parent)parent.append(e);return e}
-for(const [k,v] of Object.entries({...G,...T}).sort((x,y)=>x[1].localeCompare(y[1],"pt-BR"))){
- const b=el("button",v,$("chips"));
- b.onclick=()=>{state[k]=!state[k]?"in":state[k]=="in"?"out":"";b.className=state[k]};
+const ALL={...G,...T};
+const GROUPS={
+"Gêneros":Object.keys(G),
+"Mundos e ambientação":["Isekai","Dungeon","Video Games","Virtual World","Space","Cyberpunk","Steampunk","Dystopian","War","School"],
+"Poderes e combate":["Magic","Super Power","Martial Arts","Cultivation","Wuxia","Swordplay","Archery","Boxing","Necromancy"],
+"Criaturas e mitos":["Aliens","Angels","Demons","Dragons","Fairy","Ghost","Gods","Kemonomimi","Monster Girl","Mythology","Vampire","Werewolf","Witch","Zombie","Animals"],
+"Personagens":["Villainess","Anti-Hero","Yandere","Tsundere","Kuudere","Assassins","Detective","Police","Ninja","Samurai","Pirates","Superhero","Mafia","Gangs","Female Harem","Male Harem"],
+"Trama e temas":["Reincarnation","Time Manipulation","Revenge","Survival","Tragedy","Gore","Amnesia","Body Swapping","Gender Bending","Love Triangle","Coming of Age","Found Family","Family Life","Crime","Military","Politics","Royal Affairs"],
+"Trabalho e hobbies":["Work","Food","Medicine","Band"]
+};
+const used=Object.values(GROUPS).flat(),rest=Object.keys(ALL).filter(k=>!used.includes(k));
+if(rest.length)GROUPS["Outros"]=rest;
+for(const [group,keys] of Object.entries(GROUPS)){
+ el("h2",group,$("chips"));
+ const box=el("div",null,$("chips"));box.className="chips";
+ for(const k of keys.filter(k=>ALL[k]).sort((x,y)=>ALL[x].localeCompare(ALL[y],"pt-BR"))){
+  const btn=el("button",ALL[k],box);
+  btn.onclick=()=>{state[k]=!state[k]?"in":state[k]=="in"?"out":"";btn.className=state[k]};
+ }
 }
 const R={Heterosexual:"Hétero","Boys' Love":"Boys’ love",Yuri:"Yuri"};
 for(const [k,v] of Object.entries(R)){
