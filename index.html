@@ -91,14 +91,30 @@ header input{margin:0}
 nav{z-index:6}nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.75rem;padding:6px}
 .act button,.act .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 #list article:not(.open){cursor:pointer}
-#list article.open.open{position:fixed;inset:0;z-index:20;max-width:640px;margin:0 auto;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;padding:0 0 32px;border:0;border-radius:0;background:var(--bg);transform:none;animation:in .3s ease}
-#list article.open.open>*{flex:none;margin:0 16px}
-#list article.open.open img{width:100%;margin:0;aspect-ratio:auto;max-height:65vh;object-fit:cover;border:0;border-radius:0}
-#list article.open.open img+div{margin:0 16px;padding:0;background:none;pointer-events:auto}
-#list article.open.open h2{font-size:1.6rem}#list article.open.open p{display:block}
-#list article.open.open .act{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#list article.open.open .act button,#list article.open.open .act .btn{padding:12px;font-size:1rem}
-#list article.open.open .x{position:fixed;top:12px;right:12px;margin:0;width:44px;height:44px;border-radius:50%;background:#000c;color:#fff}
+:is(#list,#rows) article.open.open{position:fixed;inset:0;z-index:20;max-width:640px;margin:0 auto;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;padding:0 0 32px;border:0;border-radius:0;background:var(--bg);transform:none;animation:in .3s ease}
+:is(#list,#rows) article.open.open>*{flex:none;margin:0 16px}
+:is(#list,#rows) article.open.open img{width:100%;margin:0;aspect-ratio:auto;max-height:65vh;object-fit:cover;border:0;border-radius:0}
+:is(#list,#rows) article.open.open img+div{margin:0 16px;padding:0;background:none;pointer-events:auto}
+:is(#list,#rows) article.open.open h2{font-size:1.6rem}:is(#list,#rows) article.open.open p{display:block}
+:is(#list,#rows) article.open.open .act{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+:is(#list,#rows) article.open.open .act button,:is(#list,#rows) article.open.open .act .btn{padding:12px;font-size:1rem}
+:is(#list,#rows) article.open.open .x{position:fixed;top:12px;right:12px;margin:0;width:44px;height:44px;border-radius:50%;background:#000c;color:#fff}
+#rows h2{font-size:1.1rem;margin:18px 0 8px}
+.row{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:4px}
+.row article{flex:0 0 128px;scroll-snap-align:start;display:flex;flex-direction:column;align-self:flex-start;gap:6px;margin:0;padding:6px;border-radius:16px;overflow-wrap:anywhere}
+.row article img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:12px}
+.row article h2{font-size:.8rem}#rows .row article h2{margin:0}
+.row article:not(.open) :is(small,p,details,.act){display:none}
+section{background:var(--card);border-radius:18px;padding:12px;margin-bottom:10px}
+section h3{margin:0 0 8px;font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ac)}
+section :is(input,select){background:var(--bg)}
+.bar{position:sticky;bottom:92px;z-index:4;display:flex;gap:8px;padding:8px;border-radius:18px;background:var(--bg)}
+.bar button{margin:0;flex:1}
+#sk{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#sk:empty{display:none}
+#sk i,.row>i{display:block;aspect-ratio:2/3;border-radius:14px;background:linear-gradient(100deg,#222 30%,#34343a 50%,#222 70%) 0 0/300% 100%;animation:shine 1.2s linear infinite}
+.row>i{flex:0 0 128px}
+@keyframes shine{from{background-position:100% 0}to{background-position:0 0}}
 </style>
 </head>
 <body>
@@ -188,8 +204,8 @@ for(const [k,v] of Object.entries(R)){
 const pick=(map,s)=>Object.keys(map).filter(k=>state[k]==s);
 const ICON={home:"M3 11l9-8 9 8v10h-6v-6H9v6H3z",filter:"M4 6h16M7 12h10M10 18h4",heart:"M12 20S4 15 4 9a4 4 0 018-1 4 4 0 018 1c0 6-8 11-8 11z",check:"M4 13l5 5L20 6",book:"M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3zM12 7v14",similar:"M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"};
 const icon=(e,n)=>e.insertAdjacentHTML("afterbegin",`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]}"/></svg>`);
-function card(m){
- const d=saved[m.id]||{},a=el("article",null,$("list"));
+function card(m,box=$("list")){
+ const d=saved[m.id]||{},a=el("article",null,box);
  const i=el("img",null,a);i.src=m.coverImage.large;i.alt="";i.loading="lazy";
  if(m.isAdult){i.dataset.adult=1;if($("blur").value!="off")i.className="blur";i.onclick=()=>{if($("blur").value!="off")i.classList.toggle("blur")}}
  const t=el("div",null,a),name=m.title.english||m.title.romaji;
@@ -237,7 +253,7 @@ async function similar(base){
   if(!r.ok)throw new Error("AniList "+r.status);
   const type=$("country").value,adult=$("adult").value;
   const list=j.data.Media.recommendations.nodes.map(n=>n.mediaRecommendation).filter(m=>m&&m.format=="MANGA"&&(type?m.countryOfOrigin==type:["KR","CN"].includes(m.countryOfOrigin))&&(adult||!m.isAdult)&&(adult!="only"||m.isAdult)&&safe(m));
-  list.forEach(card);
+  list.forEach(m=>card(m));
   $("msg").textContent=(list.length?"Parecidas com ":"Nenhuma parecida encontrada para ")+(base.title.english||base.title.romaji)+". Toque em Buscar para voltar.";
  }catch(e){
   if(id==run)$("msg").textContent="Não consegui buscar as parecidas. Tente de novo.";
@@ -296,7 +312,7 @@ async function search(reset,tries=0,got=0){
    const has=[...m.genres,...m.tags.map(t=>t.name)];
    return safe(m)&&matches(m)&&[...(v.gin||[]),...(v.tin||[])].every(x=>has.includes(x))&&!($("view").value=="hide"&&saved[m.id]?.read);
   });
-  list.forEach(card);
+  list.forEach(m=>card(m));
   got+=list.length;
   if(($("kw").value.trim()||state._sys=="in")&&got<5&&tries<3&&p.pageInfo.hasNextPage){page++;return search(false,tries+1,got)}
   $("more").hidden=!p.pageInfo.hasNextPage;
@@ -340,10 +356,11 @@ $("clear").onclick=()=>{
  CHIPS.forEach(b=>{state[b.dataset.k]="";b.className=""});
  keep();search(true)};
 function closeSheet(){
- const c=document.querySelector("#list article.open");if(!c)return;
+ const c=document.querySelector("article.open");if(!c)return;
  c.classList.remove("open");c.querySelector(".x").remove();document.body.style.overflow="";
 }
-$("list").addEventListener("click",e=>{
+const rows=el("div"),sk=el("div");rows.id="rows";sk.id="sk";$("list").before(rows,sk);
+for(const box of [$("list"),rows])box.addEventListener("click",e=>{
  const c=e.target.closest("article");if(!c)return;
  if(c.classList.contains("open")){if(e.target.closest(".x"))history.back();return}
  if(e.target.closest("a,button,summary,details"))return;
@@ -353,16 +370,45 @@ $("list").addEventListener("click",e=>{
 });
 addEventListener("popstate",closeSheet);
 new MutationObserver(()=>$("msg").classList.toggle("load",/^(Buscando|Muitas)/.test($("msg").textContent))).observe($("msg"),{childList:true});
+new MutationObserver(()=>{sk.innerHTML=/^(Buscando|Muitas)/.test($("msg").textContent)&&!$("list").children.length?"<i></i>".repeat(6):""}).observe($("msg"),{childList:true});
 const panel=el("div");panel.hidden=true;$("msg").before(panel);
 for(const n of [...document.body.children]){if(n==panel||n.id=="msg")break;if(n.tagName!="HEADER")panel.append(n)}
+let rowRun=0;
+async function loadRows(){
+ const id=++rowRun,type=$("country").value,adult=$("adult").value,countries=type?[type]:["KR","CN"];
+ rows.hidden=false;rows.textContent="";rows.innerHTML="<h2>Carregando destaques</h2><div class='row'>"+"<i></i>".repeat(4)+"</div>";
+ const sets=[["Populares","POPULARITY_DESC",m=>m.popularity||0],["Mais bem avaliados","SCORE_DESC",m=>m.averageScore||0],["Recentes","START_DATE_DESC",m=>(m.startDate.year||0)*100+(m.startDate.month||0)]];
+ const flag=adult=="all"?"":`,isAdult:${adult=="only"}`;
+ const query="query{"+sets.flatMap(([,sort],i)=>countries.map(c=>`r${i}${c}:Page(perPage:12){media(type:MANGA,format:MANGA,countryOfOrigin:${c},sort:${sort}${flag}){id isAdult countryOfOrigin synonyms title{english romaji}coverImage{large}description status chapters averageScore popularity genres tags{name}startDate{year month}}}`)).join(" ")+"}";
+ try{
+  const res=await api(JSON.stringify({query}));const j=await res.json();
+  if(id!=rowRun)return;
+  if(!res.ok)throw 0;
+  rows.textContent="";
+  sets.forEach(([title,,key],i)=>{
+   el("h2",title,rows);const box=el("div",null,rows);box.className="row";
+   countries.flatMap(c=>j.data["r"+i+c].media).filter(safe).sort((a,b)=>key(b)-key(a)).slice(0,12).forEach(m=>card(m,box));
+  });
+  el("h2","Explorar",rows);
+ }catch(e){if(id==rowRun)rows.textContent=""}
+}
+const block=(title,ids)=>{const d=el("section",null,panel);el("h3",title,d);for(const i of ids){let n=$(i);if(i=="chips"||i=="yearMax")n=n.closest("details");d.append(n)}};
+block("O que mostrar",["country","adult","blur","view"]);
+block("Gêneros e temas",["chips","kw"]);
+block("Ordem e situação",["sort","status"]);
+block("Detalhes",["year","score","caps","yearMax"]);
+const bar=el("div",null,panel);bar.className="bar";bar.append($("clear"),$("go"));
+for(const i of ["country","adult"])$(i).addEventListener("change",()=>{if(!rows.hidden)loadRows()});
+$("clear").addEventListener("click",()=>{panel.hidden=true;loadRows();nav.firstChild.click()});
 const nav=el("nav",null,document.body);
 const tab=(t,f)=>{const b=el("button",t,nav);icon(b,{"Início":"home",Filtros:"filter",Favoritos:"heart"}[t]);b.onclick=()=>{[...nav.children].forEach(x=>x.className="");b.className="in";f();keep()};return b};
-tab("Início",()=>{panel.hidden=true;$("view").value="";search(true);scrollTo(0,0)}).className="in";
-tab("Filtros",()=>{panel.hidden=false;scrollTo(0,0)});
-tab("Favoritos",()=>{panel.hidden=true;$("view").value="fav";search(true);scrollTo(0,0)});
-$("go").addEventListener("click",()=>{panel.hidden=true});
+tab("Início",()=>{panel.hidden=true;$("view").value="";search(true);loadRows();scrollTo(0,0)}).className="in";
+tab("Filtros",()=>{if($("view").value=="fav"){$("view").value="";search(true)}rows.hidden=true;panel.hidden=false;scrollTo(0,0)});
+tab("Favoritos",()=>{rows.hidden=true;panel.hidden=true;$("view").value="fav";search(true);scrollTo(0,0)});
+$("go").addEventListener("click",()=>{panel.hidden=true;rows.hidden=true;rowRun++;scrollTo(0,0)});
+if($("view").value=="fav")$("view").value="";
 $("q").addEventListener("search",()=>search(true));
-search(true);
+search(true);loadRows();
 </script>
 </body>
 </html>
