@@ -69,6 +69,7 @@ summary.plain,details[open]>summary.plain{border:1px solid var(--mut);background
 </details>
 <select id="view"><option value="">Mostrar tudo</option><option value="hide">Esconder os já lidos</option><option value="fav">Só favoritos</option></select>
 <button class="main" id="go">Buscar</button>
+<button id="clear" style="width:100%">Limpar filtros</button>
 <p id="msg" role="status"></p>
 <div id="list"></div>
 <button class="main" id="more" hidden>Carregar mais</button>
@@ -81,7 +82,7 @@ summary.plain,details[open]>summary.plain{border:1px solid var(--mut);background
 </dialog>
 <script>
 const $=id=>document.getElementById(id);
-const G={Action:"Ação",Adventure:"Aventura",Comedy:"Comédia",Drama:"Drama",Fantasy:"Fantasia",Horror:"Terror",Mystery:"Mistério",Psychological:"Psicológico",Romance:"Romance","Sci-Fi":"Ficção científica","Slice of Life":"Cotidiano",Sports:"Esportes",Supernatural:"Sobrenatural",Thriller:"Suspense",Ecchi:"Ecchi",Mecha:"Mechas",Music:"Música"};
+const G={Action:"Ação",Adventure:"Aventura",Comedy:"Comédia",Drama:"Drama",Fantasy:"Fantasia",Horror:"Terror",Mystery:"Mistério",Psychological:"Psicológico",Romance:"Romance","Sci-Fi":"Ficção científica","Slice of Life":"Cotidiano",Sports:"Esportes",Supernatural:"Sobrenatural",Thriller:"Suspense",Ecchi:"Ecchi (sugestivo)",Mecha:"Mechas",Music:"Música"};
 const T={Reincarnation:"Reencarnação",Isekai:"Outro mundo","Time Manipulation":"Manipulação do tempo",Revenge:"Vingança",Dungeon:"Masmorras","Video Games":"Jogos",Magic:"Magia","Martial Arts":"Artes marciais",Cultivation:"Cultivo",School:"Escola",Villainess:"Vilã","Female Harem":"Harém feminino","Male Harem":"Harém masculino","Super Power":"Superpoderes",Survival:"Sobrevivência",Demons:"Demônios",Vampire:"Vampiros",Zombie:"Zumbis",Gods:"Deuses",Dragons:"Dragões",Mythology:"Mitologia",Military:"Militar",Politics:"Política",Crime:"Crime",Gangs:"Gangues",Assassins:"Assassinos",Gore:"Violência gráfica",Tragedy:"Tragédia","Anti-Hero":"Anti-herói",Amnesia:"Amnésia","Body Swapping":"Troca de corpos","Gender Bending":"Troca de gênero","Royal Affairs":"Realeza","Love Triangle":"Triângulo amoroso","Coming of Age":"Amadurecimento","Found Family":"Família escolhida",Work:"Trabalho",Food:"Culinária",Medicine:"Medicina",Wuxia:"Murim / Wuxia",Yandere:"Yandere",Tsundere:"Tsundere","Agriculture":"Agricultura","Fashion":"Moda","Gambling":"Apostas","Writing":"Escrita","Dancing":"Dança","Football":"Futebol","Basketball":"Basquete","Photography":"Fotografia","Bullying":"Bullying","Slavery":"Escravidão","Parody":"Paródia","Philosophy":"Filosofia","Economics":"Economia","Travel":"Viagem","Time Skip":"Salto no tempo","Robots":"Robôs","Skeleton":"Esqueletos","Artificial Intelligence":"Inteligência artificial","Guns":"Armas de fogo","Spearplay":"Lanças","Shapeshifting":"Metamorfose","Historical":"Histórico","Urban Fantasy":"Fantasia urbana","Post-Apocalyptic":"Pós-apocalíptico",Aliens:"Alienígenas",Angels:"Anjos",Archery:"Arco e flecha",Band:"Banda",Boxing:"Boxe",Cyberpunk:"Cyberpunk",Detective:"Detetive",Dystopian:"Distopia",Fairy:"Fadas",Ghost:"Fantasmas",Kemonomimi:"Orelhas de animal",Kuudere:"Kuudere",Mafia:"Máfia","Monster Girl":"Garotas monstro",Necromancy:"Necromancia",Ninja:"Ninjas",Pirates:"Piratas",Police:"Polícia",Samurai:"Samurais","Space":"Espaço",Steampunk:"Steampunk",Superhero:"Super-heróis",Swordplay:"Espadas","Virtual World":"Mundo virtual",War:"Guerra",Werewolf:"Lobisomens",Witch:"Bruxas",Animals:"Animais","Family Life":"Vida em família"};
 const S={FINISHED:"Finalizado",RELEASING:"Em lançamento",HIATUS:"Hiato",CANCELLED:"Cancelado",NOT_YET_RELEASED:"Não lançado"};
 const state={};
@@ -105,13 +106,13 @@ for(const [group,keys] of Object.entries(GROUPS)){
  el("h2",group,$("chips"));
  const box=el("div",null,$("chips"));box.className="chips";
  for(const k of keys.filter(k=>ALL[k]).sort((x,y)=>ALL[x].localeCompare(ALL[y],"pt-BR"))){
-  const btn=el("button",ALL[k],box);
+  const btn=el("button",ALL[k],box);btn.dataset.k=k;
   btn.onclick=()=>{state[k]=!state[k]?"in":state[k]=="in"?"out":"";btn.className=state[k]};
  }
 }
 const R={Heterosexual:"Hétero","Boys' Love":"Boys’ love",Yuri:"Yuri"};
 for(const [k,v] of Object.entries(R)){
- const b=el("button",v,$("romance"));
+ const b=el("button",v,$("romance"));b.dataset.k=k;
  b.onclick=()=>{state[k]=!state[k]?"in":state[k]=="in"?"out":"";b.className=state[k]};
 }
 const pick=(map,s)=>Object.keys(map).filter(k=>state[k]==s);
@@ -129,11 +130,29 @@ function card(m){
  const link=el("a","Onde ler",act);link.className="btn";link.target="_blank";
  link.href="https://www.google.com/search?q="+encodeURIComponent(name+(m.countryOfOrigin=="CN"?" manhua":" manhwa")+" pt br");
   link.onclick=e=>{e.preventDefault();$("url").value=link.href;$("dmsg").textContent="Como você quer abrir a pesquisa?";$("dlg").showModal()};
+ const sim=el("button","Parecidas",act);sim.onclick=()=>similar(m);
  for(const [key,label] of [["fav","Favorito"],["read","Já li"]]){
   const b=el("button",label,act);const paint=()=>b.className=d[key]?"in":"";paint();
   b.onclick=()=>{d[key]=!d[key];d.m=m;saved[m.id]=d;paint();
    try{localStorage.setItem("manhwa",JSON.stringify(saved))}catch(e){$("msg").textContent="Este navegador não conseguiu salvar suas marcações."}};
  }
+}
+async function similar(base){
+ const id=++run;$("list").textContent="";$("more").hidden=true;$("msg").textContent="Buscando parecidas…";$("msg").scrollIntoView();
+ const query=`query($id:Int){Media(id:$id){recommendations(sort:[RATING_DESC],perPage:25){nodes{mediaRecommendation{id isAdult countryOfOrigin format title{english romaji}coverImage{large}description status chapters averageScore popularity genres tags{name}startDate{year}}}}}}`;
+ const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),20000);
+ try{
+  const r=await fetch("https://graphql.anilist.co",{method:"POST",signal:ac.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({query,variables:{id:base.id}})});
+  const j=await r.json();
+  if(id!=run)return;
+  if(!r.ok)throw new Error("AniList "+r.status);
+  const type=$("country").value,adult=$("adult").value;
+  const list=j.data.Media.recommendations.nodes.map(n=>n.mediaRecommendation).filter(m=>m&&m.format=="MANGA"&&(type?m.countryOfOrigin==type:["KR","CN"].includes(m.countryOfOrigin))&&(adult||!m.isAdult)&&(adult!="only"||m.isAdult)&&safe(m));
+  list.forEach(card);
+  $("msg").textContent=(list.length?"Parecidas com ":"Nenhuma parecida encontrada para ")+(base.title.english||base.title.romaji)+". Toque em Buscar para voltar.";
+ }catch(e){
+  if(id==run)$("msg").textContent="Não consegui buscar as parecidas. Tente de novo.";
+ }finally{clearTimeout(timer)}
 }
 async function search(reset){
  const id=++run;
@@ -207,6 +226,15 @@ $("anon").onclick=()=>{
  $("dlg").close()};
 $("go").onclick=()=>search(true);
 $("more").onclick=()=>{page++;search(false)};
+const FIELDS=[...document.querySelectorAll("input,select")].filter(f=>f.id!="url"),CHIPS=[...document.querySelectorAll("[data-k]")];
+function keep(){try{localStorage.setItem("manhwaFiltros",JSON.stringify({f:Object.fromEntries(FIELDS.map(x=>[x.id,x.value])),c:state}))}catch(e){}}
+try{const old=JSON.parse(localStorage.getItem("manhwaFiltros"));
+ if(old){FIELDS.forEach(x=>{if(x.id in old.f)x.value=old.f[x.id]});CHIPS.forEach(b=>{const v=old.c[b.dataset.k]||"";state[b.dataset.k]=v;b.className=v})}}catch(e){}
+for(const type of ["input","change","click"])document.addEventListener(type,keep);
+$("clear").onclick=()=>{
+ FIELDS.forEach(x=>{if(x.tagName=="SELECT")x.selectedIndex=0;else x.value=""});
+ CHIPS.forEach(b=>{state[b.dataset.k]="";b.className=""});
+ keep();search(true)};
 search(true);
 </script>
 </body>
