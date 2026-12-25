@@ -118,10 +118,18 @@ section :is(input,select){background:var(--bg)}
 #chips h2{display:flex;align-items:center;gap:8px;margin:18px 0 6px;font-size:.92rem;font-weight:500;color:var(--tx)}
 #chips h2::before{content:"";width:4px;height:1em;border-radius:4px;background:var(--ac)}
 #chips h2::after{content:"";flex:1;height:1px;background:#3a3a42}
+header h1{margin-bottom:0}header .tag{margin:2px 0 10px;font-size:.85rem;color:var(--mut)}
+#hello{width:min(86vw,340px);padding:28px 22px 18px;text-align:center;color:var(--tx);background:var(--card);border:1px solid #3a3a42;border-radius:26px}
+#hello::backdrop{background:#000b;backdrop-filter:blur(4px)}
+#hello svg{width:64px;height:64px;padding:14px;border-radius:20px;background:var(--ac);color:#111}
+#hello h2{margin:12px 0 4px;font-family:'Bungee',system-ui,sans-serif;color:var(--ac)}
+#hello p{margin:0 0 18px;font-size:1.05rem}
+#hello button{border-radius:99px;padding:13px}
 </style>
 </head>
 <body>
 <header><h1><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18l-7 8v7l-4 2v-9z"/></svg>Super filtro</h1>
+<p class="tag">Manhwas e manhuas, filtrados do seu jeito.</p>
 <input id="q" type="search" placeholder="Nome (em inglês ou romanizado)"></header>
 <select id="country" aria-label="Tipo de obra"><option value="">Manhwa e manhua</option><option value="KR">Manhwa (Coreia)</option><option value="CN">Manhua (China)</option></select>
 <select id="adult" aria-label="Conteúdo 18+"><option value="">Sem conteúdo 18+</option><option value="all">Incluir 18+ (sou maior de idade)</option><option value="only">Somente 18+ (sou maior de idade)</option></select>
@@ -168,6 +176,12 @@ section :is(input,select){background:var(--bg)}
 <button class="main" id="normal">Guia normal</button>
 <button class="main" id="anon">Anônima (copiar e ver instruções)</button>
 <button class="main" id="close">Fechar</button>
+</dialog>
+<dialog id="hello" aria-labelledby="hi">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18l-7 8v7l-4 2v-9z"/></svg>
+<h2 id="hi">Super filtro</h2>
+<p>Manhwas e manhuas, filtrados do seu jeito.</p>
+<button class="main" id="start">Começar</button>
 </dialog>
 <script>
 const $=id=>document.getElementById(id);
@@ -412,6 +426,10 @@ $("go").addEventListener("click",()=>{panel.hidden=true;rows.hidden=true;rowRun+
 if($("view").value=="fav")$("view").value="";
 $("q").addEventListener("search",()=>search(true));
 search(true);loadRows();
+let seen;try{seen=localStorage.getItem("manhwaOla")}catch(e){}
+if(!seen&&$("hello").showModal)$("hello").showModal();
+$("start").onclick=()=>$("hello").close();
+$("hello").addEventListener("close",()=>{try{localStorage.setItem("manhwaOla","1")}catch(e){}});
 </script>
 </body>
 </html>
