@@ -89,6 +89,7 @@ dialog{animation:in .25s ease}
 <h1>Super filtro</h1>
 <select id="country" aria-label="Tipo de obra"><option value="">Manhwa e manhua</option><option value="KR">Manhwa (Coreia)</option><option value="CN">Manhua (China)</option></select>
 <select id="adult" aria-label="Conteúdo 18+"><option value="">Sem conteúdo 18+</option><option value="all">Incluir 18+ (sou maior de idade)</option><option value="only">Somente 18+ (sou maior de idade)</option></select>
+<select id="blur" aria-label="Desfoque das capas 18+"><option value="">Capas 18+ desfocadas</option><option value="off">Capas 18+ sem desfoque</option></select>
 <input id="q" type="search" placeholder="Nome (em inglês ou romanizado)">
 <input id="kw" type="search" placeholder="Palavra-chave na sinopse (ex.: biblioteca)">
 <details>
@@ -172,7 +173,7 @@ const pick=(map,s)=>Object.keys(map).filter(k=>state[k]==s);
 function card(m){
  const d=saved[m.id]||{},a=el("article",null,$("list"));
  const i=el("img",null,a);i.src=m.coverImage.large;i.alt="";i.loading="lazy";
- if(m.isAdult){i.className="blur";i.onclick=()=>i.classList.toggle("blur")}
+ if(m.isAdult){i.dataset.adult=1;if($("blur").value!="off")i.className="blur";i.onclick=()=>{if($("blur").value!="off")i.classList.toggle("blur")}}
  const t=el("div",null,a),name=m.title.english||m.title.romaji;
  el("h2",(m.isAdult?"[18+] ":"")+name,t);
  el("small",[m.startDate.year,S[m.status],m.averageScore&&"Nota "+m.averageScore,m.chapters&&m.chapters+" capítulos"].filter(Boolean).join(", "),t);
@@ -307,6 +308,7 @@ $("anon").onclick=()=>{
  const w=window.open(URL.createObjectURL(new Blob([guide(i.value,ok)],{type:"text/html;charset=utf-8"})),"_blank");
  if(!w){$("dmsg").textContent=(ok?"Link copiado. ":"Segure no link para copiar. ")+"Abra o menu do Chrome, toque em Nova guia anônima e cole.";return}
  $("dlg").close()};
+$("blur").onchange=()=>document.querySelectorAll("img[data-adult]").forEach(i=>i.classList.toggle("blur",$("blur").value!="off"));
 $("go").onclick=()=>search(true);
 $("more").onclick=()=>{page++;search(false)};
 const FIELDS=[...document.querySelectorAll("input,select")].filter(f=>f.id!="url"),CHIPS=[...document.querySelectorAll("[data-k]")];
