@@ -34,7 +34,7 @@ details[open]>summary::after{content:"−"}
 </head>
 <body>
 <h1>Super filtro</h1>
-<select id="country" aria-label="Tipo de obra"><option value="KR">Manhwa (Coreia)</option><option value="CN">Manhua (China)</option></select>
+<select id="country" aria-label="Tipo de obra"><option value="KR">Manhwa (Coreia)</option><option value="CN">Manhua (China)</option><option value="">Manhwa e manhua</option></select>
 <select id="adult" aria-label="Conteúdo 18+"><option value="">Sem conteúdo 18+</option><option value="all">Incluir 18+ (sou maior de idade)</option><option value="only">Somente 18+ (sou maior de idade)</option></select>
 <input id="q" type="search" placeholder="Nome (em inglês ou romanizado)">
 <details>
@@ -57,7 +57,9 @@ details[open]>summary::after{content:"−"}
 <select id="lic"><option value="">Licenciado ou não</option><option value="true">Só com licença oficial</option><option value="false">Só sem licença</option></select>
 <select id="hero"><option value="">Qualquer protagonista</option><option value="Male Protagonist">Protagonista homem</option><option value="Female Protagonist">Protagonista mulher</option></select>
 <select id="demo"><option value="">Qualquer público</option><option value="Shounen">Shounen</option><option value="Seinen">Seinen</option><option value="Shoujo">Shoujo</option><option value="Josei">Josei</option></select>
-<select id="love"><option value="">Qualquer tipo de romance</option><option value="Heterosexual">Hétero</option><option value="Boys' Love">Boys’ love</option><option value="Yuri">Yuri</option></select>
+<p><b>Shounen:</b> voltado a garotos; costuma ter ação e superação.<br><b>Seinen:</b> voltado a homens adultos; temas mais maduros.<br><b>Shoujo:</b> voltado a garotas; costuma focar em sentimentos e relações.<br><b>Josei:</b> voltado a mulheres adultas; relações e vida adulta.</p>
+<p><b>Tipo de romance</b><br>Toque uma vez para incluir, duas para remover, três para limpar.</p>
+<div class="chips" id="romance"></div>
 <select id="place"><option value="">Qualquer ambientação</option><option value="Historical">Histórica</option><option value="Urban Fantasy">Fantasia urbana</option><option value="Post-Apocalyptic">Pós-apocalíptica</option></select>
 <select id="color"><option value="">Com ou sem cor</option><option value="Full Color">Só coloridos</option></select>
 <select id="rank"><option value="">Tema pode ser secundário</option><option value="50">Tema precisa ser relevante</option><option value="75">Tema precisa ser central</option></select>
@@ -88,6 +90,11 @@ for(const [k,v] of Object.entries({...G,...T}).sort((x,y)=>x[1].localeCompare(y[
  const b=el("button",v,$("chips"));
  b.onclick=()=>{state[k]=!state[k]?"in":state[k]=="in"?"out":"";b.className=state[k]};
 }
+const R={Heterosexual:"Hétero","Boys' Love":"Boys’ love",Yuri:"Yuri"};
+for(const [k,v] of Object.entries(R)){
+ const b=el("button",v,$("romance"));
+ b.onclick=()=>{state[k]=!state[k]?"in":state[k]=="in"?"out":"";b.className=state[k]};
+}
 const pick=(map,s)=>Object.keys(map).filter(k=>state[k]==s);
 function card(m){
  const d=saved[m.id]||{},a=el("article",null,$("list"));
@@ -114,11 +121,12 @@ async function search(reset){
  if(reset){page=1;$("list").textContent=""}
  $("more").hidden=true;
  if($("view").value=="fav"){
-  const f=Object.values(saved).filter(d=>d.fav&&(d.m.countryOfOrigin||"KR")==$("country").value&&(($("adult").value||!d.m.isAdult)&&($("adult").value!="only"||d.m.isAdult))&&safe(d.m));f.forEach(d=>card(d.m));
+  const f=Object.values(saved).filter(d=>d.fav&&(!$("country").value||(d.m.countryOfOrigin||"KR")==$("country").value)&&(($("adult").value||!d.m.isAdult)&&($("adult").value!="only"||d.m.isAdult))&&safe(d.m));f.forEach(d=>card(d.m));
   $("msg").textContent=f.length?f.length+" favoritos (os outros filtros não se aplicam)":"Nenhum favorito ainda.";return;
  }
  $("msg").textContent="Buscando…";
- const v={page,sort:[$("sort").value],country:$("country").value};
+ const v={page,sort:[$("sort").value],};
+ if($("country").value)v.country=$("country").value;
  if($("adult").value!="all")v.adult=$("adult").value=="only";
  if($("yearMax").value)v.yearMax=(+$("yearMax").value+1)*10000;
  if($("capsMax").value>0)v.capsMax=+$("capsMax").value+1;
@@ -128,18 +136,23 @@ async function search(reset){
  if($("rank").value)v.rank=+$("rank").value;
  const add=(k,x)=>{if(Array.isArray(x)?x.length:x)v[k]=x};
  add("search",$("q").value.trim());add("source",$("source").value);add("status",$("status").value);
- add("gin",pick(G,"in"));add("gout",pick(G,"out"));add("tin",[...pick(T,"in"),...($("hero")?["hero","demo","love","place","color"].map(k=>$(k).value).filter(Boolean):[])]);add("tout",pick(T,"out"));
+ add("gin",pick(G,"in"));add("gout",pick(G,"out"));add("tin",[...pick(T,"in"),...pick(R,"in"),...($("hero")?["hero","demo","place","color"].map(k=>$(k).value).filter(Boolean):[])]);add("tout",[...pick(T,"out"),...pick(R,"out")]);
  if($("year").value)v.year=$("year").value*10000;
  if($("score").value>0)v.score=$("score").value-1;
  if($("caps").value>0)v.caps=$("caps").value-1;
- const query=`query($yearMax:FuzzyDateInt,$capsMax:Int,$scoreMax:Int,$pop:Int,$source:MediaSource,$lic:Boolean,$rank:Int,$country:CountryCode,$adult:Boolean,$page:Int,$sort:[MediaSort],$search:String,$status:MediaStatus,$gin:[String],$gout:[String],$tin:[String],$tout:[String],$year:FuzzyDateInt,$score:Int,$caps:Int){Page(page:$page,perPage:30){pageInfo{hasNextPage}media(type:MANGA,countryOfOrigin:$country,format:MANGA,isAdult:$adult,sort:$sort,search:$search,status:$status,genre_in:$gin,genre_not_in:$gout,tag_in:$tin,tag_not_in:$tout,startDate_greater:$year,averageScore_greater:$score,chapters_greater:$caps,startDate_lesser:$yearMax,chapters_lesser:$capsMax,averageScore_lesser:$scoreMax,popularity_greater:$pop,source:$source,isLicensed:$lic,minimumTagRank:$rank){id isAdult countryOfOrigin title{english romaji}coverImage{large}description status chapters averageScore genres tags{name}startDate{year}}}}`;
+ const page_=c=>`Page(page:$page,perPage:30){pageInfo{hasNextPage}media(type:MANGA,countryOfOrigin:${c},format:MANGA,isAdult:$adult,sort:$sort,search:$search,status:$status,genre_in:$gin,genre_not_in:$gout,tag_in:$tin,tag_not_in:$tout,startDate_greater:$year,averageScore_greater:$score,chapters_greater:$caps,startDate_lesser:$yearMax,chapters_lesser:$capsMax,averageScore_lesser:$scoreMax,popularity_greater:$pop,source:$source,isLicensed:$lic,minimumTagRank:$rank){id isAdult countryOfOrigin title{english romaji}coverImage{large}description status chapters averageScore genres tags{name}popularity startDate{year}}}`;
+ const query=v.country?`query($country:CountryCode,$yearMax:FuzzyDateInt,$capsMax:Int,$scoreMax:Int,$pop:Int,$source:MediaSource,$lic:Boolean,$rank:Int,$adult:Boolean,$page:Int,$sort:[MediaSort],$search:String,$status:MediaStatus,$gin:[String],$gout:[String],$tin:[String],$tout:[String],$year:FuzzyDateInt,$score:Int,$caps:Int){${page_("$country")}}`:`query($yearMax:FuzzyDateInt,$capsMax:Int,$scoreMax:Int,$pop:Int,$source:MediaSource,$lic:Boolean,$rank:Int,$adult:Boolean,$page:Int,$sort:[MediaSort],$search:String,$status:MediaStatus,$gin:[String],$gout:[String],$tin:[String],$tout:[String],$year:FuzzyDateInt,$score:Int,$caps:Int){Page:${page_("KR")} cn:${page_("CN")}}`;
  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),20000);
  try{
   const r=await fetch("https://graphql.anilist.co",{method:"POST",signal:ac.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({query,variables:v})});
   const j=await r.json();
   if(id!=run)return;
   if(!r.ok)throw new Error("AniList "+r.status+": "+(j.errors?.[0]?.message||""));
-  const p=j.data.Page;
+  let p=j.data.Page;
+  if(j.data.cn){
+   const key={SCORE_DESC:m=>m.averageScore||0,START_DATE_DESC:m=>m.startDate.year||0}[v.sort[0]]||(m=>m.popularity||0);
+   p={media:[...p.media,...j.data.cn.media].sort((x,y)=>key(y)-key(x)),pageInfo:{hasNextPage:p.pageInfo.hasNextPage||j.data.cn.pageInfo.hasNextPage}};
+  }
   const list=p.media.filter(m=>{
    const has=[...m.genres,...m.tags.map(t=>t.name)];
    return safe(m)&&[...(v.gin||[]),...(v.tin||[])].every(x=>has.includes(x))&&!($("view").value=="hide"&&saved[m.id]?.read);
