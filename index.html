@@ -38,6 +38,7 @@ summary.plain,details[open]>summary.plain{border:1px solid var(--mut);background
 <select id="country" aria-label="Tipo de obra"><option value="KR">Manhwa (Coreia)</option><option value="CN">Manhua (China)</option><option value="">Manhwa e manhua</option></select>
 <select id="adult" aria-label="Conteúdo 18+"><option value="">Sem conteúdo 18+</option><option value="all">Incluir 18+ (sou maior de idade)</option><option value="only">Somente 18+ (sou maior de idade)</option></select>
 <input id="q" type="search" placeholder="Nome (em inglês ou romanizado)">
+<input id="kw" type="search" placeholder="Palavra-chave na sinopse (ex.: biblioteca)">
 <details>
 <summary>Gêneros e temas</summary>
 <p>Toque uma vez para incluir, duas para excluir, três para limpar.</p>
@@ -154,7 +155,15 @@ async function similar(base){
   if(id==run)$("msg").textContent="Não consegui buscar as parecidas. Tente de novo.";
  }finally{clearTimeout(timer)}
 }
-async function search(reset){
+const DICT={"biblioteca":"library|libraries","livro":"book","escola":"school","academia":"academy|academies","torre":"tower","reino":"kingdom","imperio":"empire","rei":"king","rainha":"queen","princesa":"princess","principe":"prince","duque":"duke","duquesa":"duchess","cavaleiro":"knight","espada":"sword","magia":"magic","mago":"mage|wizard","bruxa":"witch|witches","dragao":"dragon","demonio":"demon","deus":"god","masmorra":"dungeon","cacador":"hunter","medico":"doctor","hospital":"hospital","chef":"chef","cozinha":"cooking|kitchen","fazenda":"farm","loja":"shop|store","contrato":"contract","casamento":"marriage|wedding","vinganca":"revenge","assassino":"assassin|killer","vampiro":"vampire","zumbi":"zombie","gato":"cat","cachorro":"dog","monstro":"monster","jogo":"game","veneno":"poison","floresta":"forest"};
+const plain=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+function matches(m){
+ const k=plain($("kw").value);if(!k)return true;
+ const alt=(DICT[k]?DICT[k].split("|"):[k]).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));
+ const text=plain([m.title.english,m.title.romaji,(m.description||"").replace(/<[^>]*>/g," ")].join(" "));
+ return new RegExp("(^|[^a-z0-9])("+alt.join("|")+")(s|es)?($|[^a-z0-9])").test(text);
+}
+async function search(reset,tries=0,got=0){
  const id=++run;
  if(reset){page=1;$("list").textContent=""}
  $("more").hidden=true;
@@ -193,9 +202,11 @@ async function search(reset){
   }
   const list=p.media.filter(m=>{
    const has=[...m.genres,...m.tags.map(t=>t.name)];
-   return safe(m)&&[...(v.gin||[]),...(v.tin||[])].every(x=>has.includes(x))&&!($("view").value=="hide"&&saved[m.id]?.read);
+   return safe(m)&&matches(m)&&[...(v.gin||[]),...(v.tin||[])].every(x=>has.includes(x))&&!($("view").value=="hide"&&saved[m.id]?.read);
   });
   list.forEach(card);
+  got+=list.length;
+  if($("kw").value.trim()&&got<5&&tries<3&&p.pageInfo.hasNextPage){page++;return search(false,tries+1,got)}
   $("more").hidden=!p.pageInfo.hasNextPage;
   $("msg").textContent=$("list").children.length?"":p.pageInfo.hasNextPage?"Nada nesta leva. Toque em Carregar mais.":"Nada encontrado. Tire algum filtro.";
  }catch(e){
