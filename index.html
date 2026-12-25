@@ -335,7 +335,7 @@ async function search(reset,tries=0,got=0){
   $("msg").textContent=f.length?f.length+" favoritos (os outros filtros não se aplicam)":"Nenhum favorito ainda.";return;
  }
  $("msg").textContent="Buscando…";
- const v={page,sort:[$("sort").value],};
+ const v={page,sort:[$("sort").value||"POPULARITY_DESC"]};
  if($("country").value)v.country=$("country").value;
  if($("adult").value!="all")v.adult=$("adult").value=="only";
  if($("yearMax").value)v.yearMax=(+$("yearMax").value+1)*10000;
@@ -405,7 +405,7 @@ $("more").onclick=()=>{page++;search(false)};
 const FIELDS=[...document.querySelectorAll("input,select")].filter(f=>f.id!="url"),CHIPS=[...document.querySelectorAll("[data-k]")];
 function keep(){try{localStorage.setItem("manhwaFiltros",JSON.stringify({f:Object.fromEntries(FIELDS.map(x=>[x.id,x.value])),c:state}))}catch(e){}}
 try{const old=JSON.parse(localStorage.getItem("manhwaFiltros"));
- if(old){FIELDS.forEach(x=>{if(x.id in old.f)x.value=old.f[x.id]});CHIPS.forEach(b=>{const v=old.c[b.dataset.k]||"";state[b.dataset.k]=v;b.className=v})}}catch(e){}
+ if(old){FIELDS.forEach(x=>{if(x.id in old.f)x.value=old.f[x.id];if(x.selectedIndex===-1)x.selectedIndex=0});CHIPS.forEach(b=>{const v=old.c[b.dataset.k]||"";state[b.dataset.k]=v;b.className=v})}}catch(e){}
 for(const type of ["input","change","click"])document.addEventListener(type,keep);
 $("clear").onclick=()=>{
  FIELDS.forEach(x=>{if(x.tagName=="SELECT")x.selectedIndex=0;else x.value=""});
