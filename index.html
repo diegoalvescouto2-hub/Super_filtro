@@ -115,6 +115,9 @@ section :is(input,select){background:var(--bg)}
 #sk i,.row>i{display:block;aspect-ratio:2/3;border-radius:14px;background:linear-gradient(100deg,#222 30%,#34343a 50%,#222 70%) 0 0/300% 100%;animation:shine 1.2s linear infinite}
 .row>i{flex:0 0 128px}
 @keyframes shine{from{background-position:100% 0}to{background-position:0 0}}
+#chips h2{display:flex;align-items:center;gap:8px;margin:18px 0 6px;font-size:.92rem;font-weight:500;color:var(--tx)}
+#chips h2::before{content:"";width:4px;height:1em;border-radius:4px;background:var(--ac)}
+#chips h2::after{content:"";flex:1;height:1px;background:#3a3a42}
 </style>
 </head>
 <body>
