@@ -165,6 +165,8 @@ section h3{color:var(--hl)}
 :is(#list,#rows) article.open.open>.banner{-webkit-mask-image:linear-gradient(#000 45%,transparent);mask-image:linear-gradient(#000 45%,transparent)}
 .banner::after{display:none}
 .open details p{color:var(--tx)}
+.trad{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.trad>*{font-size:.9rem;padding:9px 14px}
 /* filtros em botões */
 section select.has-seg{display:none}
 .seg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
@@ -282,8 +284,10 @@ function card(m,box=$("list")){
  el("h2",(m.isAdult?"[18+] ":"")+name,t);
  el("small",[m.startDate.year,S[m.status],m.averageScore&&"Nota "+m.averageScore,m.chapters&&m.chapters+" capítulos"].filter(Boolean).join(", "),t);
  el("p",m.genres.map(g=>G[g]||g).join(", "),t);
- const det=el("details",null,a);el("summary","Sinopse (em inglês)",det);
- el("p",new DOMParser().parseFromString(m.description||"Sem sinopse.","text/html").body.textContent,det);
+ const det=el("details",null,a);el("summary","Sinopse",det);
+ const syn=new DOMParser().parseFromString(m.description||"","text/html").body.textContent.trim();
+ const sp=el("p",syn||"Sem sinopse.",det);
+ if(syn)translator(m,det,sp,syn);
  const act=el("div",null,a);act.className="act";
  const link=el("a","Onde ler",act);link.className="btn";link.target="_blank";
  link.href="https://www.google.com/search?q="+encodeURIComponent(name+(m.countryOfOrigin=="CN"?" manhua":" manhwa")+" pt br scan");
@@ -296,6 +300,57 @@ function card(m,box=$("list")){
    try{localStorage.setItem("manhwa",JSON.stringify(saved))}catch(e){$("msg").textContent="Este navegador não conseguiu salvar suas marcações."}};
  }
  if(m.averageScore)el("span","★ "+m.averageScore,a).className="badge";
+}
+const LIMIT=5000;
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const today=()=>new Date().toLocaleDateString("pt-BR");
+let quota=read("manhwaCota",{d:today(),n:0});
+function spent(){const q=read("manhwaCota",quota);quota=q.d==today()?q:{d:today(),n:0};return quota.n}
+function spend(n){quota={d:today(),n:Math.min(LIMIT,spent()+n)};write("manhwaCota",quota)}
+function pieces(text){
+ const size=t=>new TextEncoder().encode(t).length,out=[];let cur="";
+ for(const w of text.split(/\s+/)){
+  const next=cur?cur+" "+w:w;
+  if(size(next)<=450){cur=next;continue}
+  const cut=Math.max(cur.lastIndexOf(". "),cur.lastIndexOf("! "),cur.lastIndexOf("? "));
+  if(cut>150){out.push(cur.slice(0,cut+1));cur=cur.slice(cut+2)+" "+w}else{if(cur)out.push(cur);cur=w}
+ }
+ if(cur)out.push(cur);return out;
+}
+function translator(m,det,p,syn){
+ const box=el("div",null,det);box.className="trad";
+ const btn=el("button","Traduzir",box);btn.type="button";
+ const g=el("a","Abrir no Google Tradutor",box);g.className="btn";g.target="_blank";g.rel="noopener";
+ g.href="https://translate.google.com/?sl=en&tl=pt&op=translate&text="+encodeURIComponent(syn.slice(0,4500));
+ const info=el("small",null,det);info.setAttribute("role","status");
+ let pt=null,shown=false;
+ const left=()=>`Tradução gratuita com limite diário. Restam cerca de ${(LIMIT-spent()).toLocaleString("pt-BR")} de 5.000 caracteres hoje. Esta sinopse usa ${syn.length.toLocaleString("pt-BR")}.`;
+ const show=on=>{shown=on;p.textContent=on?pt:syn;btn.textContent=on?"Ver original":"Traduzir";info.textContent=on?"Traduzido por MyMemory. "+left().split(" Esta")[0]:left()};
+ info.textContent=left();
+ det.addEventListener("toggle",()=>{if(det.open&&!shown)info.textContent=left()});
+ btn.onclick=async()=>{
+  if(shown)return show(false);
+  pt=pt||read("manhwaTrad",{})[m.id];
+  if(pt)return show(true);
+  if(syn.length>LIMIT-spent()){info.textContent=left()+" Não há saldo suficiente: use o Google Tradutor.";return}
+  btn.disabled=true;btn.textContent="Traduzindo…";
+  try{
+   const done=[];
+   for(const part of pieces(syn)){
+    const r=await fetch("https://api.mymemory.translated.net/get?langpair=en|pt-BR&q="+encodeURIComponent(part),{signal:AbortSignal.timeout?AbortSignal.timeout(20000):undefined});
+    const j=await r.json(),text=j.responseData?.translatedText||"";
+    if(r.status==429||j.responseStatus==429||j.quotaFinished||text.startsWith("MYMEMORY WARNING")){spend(LIMIT);throw new Error("limite")}
+    if(j.responseStatus!=200||!text)throw new Error("falha");
+    spend(part.length);
+    done.push(new DOMParser().parseFromString(text,"text/html").body.textContent);
+   }
+   pt=done.join(" ");const c=read("manhwaTrad",{});c[m.id]=pt;write("manhwaTrad",c);show(true);
+  }catch(e){
+   btn.textContent="Traduzir";
+   info.textContent=e.message=="limite"?"O limite gratuito de hoje acabou. Use o Google Tradutor.":"Não consegui traduzir agora. Tente de novo ou use o Google Tradutor.";
+  }finally{btn.disabled=false}
+ };
 }
 async function api(body){
  const key="c:"+body;
